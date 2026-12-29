@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ComplianceNavigator - Waste Compliance</title>
+    
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'></path><polyline points='3.27 6.96 12 12.01 20.73 6.96'></polyline><line x1='12' y1='22.08' x2='12' y2='12'></line></svg>">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Inter"', 'sans-serif'] },
+                    colors: {
+                        appBg: '#f4f5f7', borderLight: '#e5e7eb', textMain: '#111827', textMuted: '#6b7280',
+                        statusBlue: '#0ea5e9', accentYellow: '#fcd34d'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background-color: #f4f5f7; font-family: 'Inter', sans-serif; color: #111827; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .vertical-text { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.1em; }
+        .timeline-line { position: relative; height: 2px; background-color: #111827; width: 100%; margin: 8px 0; }
+        .timeline-dot-start, .timeline-dot-end { position: absolute; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; border-radius: 50%; background-color: white; border: 2px solid #111827; }
+        .timeline-dot-start { left: 0; } .timeline-dot-end { right: 0; }
+        
+        mark.highlight { background-color: #fef08a; color: #854d0e; padding: 0 2px; border-radius: 2px; font-weight: 600; }
+        
+        /* Modal & Slide-over Drawers */
+        #documentModal { transform: translateX(100%); transition: transform 0.3s ease-in-out; }
+        #documentModal.open { transform: translateX(0); }
+        
+        /* Document AI Drawer: starts hidden off-screen, opens to the precise left of the document modal */
+        #docAiDrawer { 
+            position: fixed; top: 0; bottom: 0; right: 672px; /* 42rem = max-w-2xl width */
+            width: 384px; /* 24rem */
+            background-color: white; box-shadow: -10px 25px 50px -12px rgba(0, 0, 0, 0.25); 
+            display: flex; flex-direction: column; z-index: 40; border-left: 1px solid #e5e7eb; 
+            transform: translateX(200%); visibility: hidden; transition: transform 0.3s ease-in-out, visibility 0.3s; 
+        }
+        #docAiDrawer.open { transform: translateX(0); visibility: visible; }
+        
+        #aiChatDrawer { transform: translateX(100%); transition: transform 0.3s ease-in-out; }
+        #aiChatDrawer.open { transform: translateX(0); }
+
+        #notificationPanel { transform: translateY(10px); opacity: 0; pointer-events: none; transition: all 0.2s ease-out; }
+        #notificationPanel.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+        
+        #profileMenu { transform: translateY(10px); opacity: 0; pointer-events: none; transition: all 0.2s ease-out; }
+        #profileMenu.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body class="flex">
+
+    <!-- Left Sidebar -->
+    <aside class="w-[80px] bg-white border-r border-borderLight flex flex-col items-center py-6 h-full flex-shrink-0 z-20 relative">
+        <div class="mb-12 cursor-pointer hover:opacity-70 transition-opacity" onclick="window.location.href='/dashboard'">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-textMain">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center">
+            <span class="vertical-text font-bold text-gray-900 text-lg uppercase tracking-widest opacity-80">regulog</span>
+        </div>
+
+        <div class="flex flex-col gap-6 items-center w-full relative">
+            <button onclick="openGlobalAIChat()" class="w-10 h-10 rounded-xl flex items-center justify-center text-sky-500 bg-sky-50 hover:bg-sky-100 transition cursor-pointer" title="Global AI Assistant"><i class="ph-bold ph-robot text-xl"></i></button>
+
+            <button id="bellBtn" onclick="toggleNotifications()" class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-gray-100 transition relative cursor-pointer">
+                <i class="ph-bold ph-bell text-xl"></i>
+                <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+            </button>
+
+            <button onclick="toggleProfileMenu()" class="w-10 h-10 rounded-full bg-orange-200 text-orange-700 font-bold flex items-center justify-center text-sm border-2 border-white shadow-sm mt-2 focus:outline-none cursor-pointer overflow-hidden" title="{{ user.name if user else 'Account' }}">
+                {% if user and user.picture %}<img src="{{ user.picture }}" referrerpolicy="no-referrer" alt="" class="w-full h-full object-cover">{% else %}{{ (user.name if user else 'CN')[:2]|upper }}{% endif %}
+            </button>
+        </div>
+
+        <!-- Notification Panel -->
+        <div id="notificationPanel" class="absolute bottom-20 left-[90px] w-80 bg-white border border-gray-200 shadow-2xl rounded-xl p-4 z-50">
+            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="ph-fill ph-bell-ringing text-red-500"></i> Latest Regulations Added</h4>
+            <div id="notificationFeed" class="flex flex-col gap-2 max-h-60 overflow-y-auto">
+                <div class="text-xs text-gray-500 italic">Fetching latest regulations...</div>
+            </div>
+        </div>
+
+        <!-- User Profile Dropdown -->
+        <div id="profileMenu" class="absolute bottom-16 left-[90px] w-64 bg-white border border-gray-200 shadow-2xl rounded-xl p-4 z-50">
+            <div class="flex items-center gap-3 pb-3 border-b border-gray-100 mb-3">
+                {% if user and user.picture %}
+                <img src="{{ user.picture }}" referrerpolicy="no-referrer" alt="" class="w-10 h-10 rounded-full flex-shrink-0">
+                {% else %}
+                <div class="w-10 h-10 rounded-full bg-orange-200 text-orange-700 font-bold flex items-center justify-center text-sm flex-shrink-0">{{ (user.name if user else 'CN')[:2]|upper }}</div>
+                {% endif %}
+                <div class="min-w-0">
+                    <h4 class="text-xs font-bold text-gray-900 truncate">{{ user.name if user else 'Compliance User' }}</h4>
+                    <p class="text-[11px] text-gray-500 truncate">{{ user.email if user else '' }}</p>
+                </div>
+            </div>
+            <div class="space-y-1 text-xs text-gray-700">
+                <div class="flex justify-between py-1.5 px-2 bg-gray-50 rounded">
+                    <span class="font-medium text-gray-500">Active Plan:</span>
+                    <span class="font-bold {% if user_plan == 'Pro' %}text-emerald-600{% else %}text-sky-600{% endif %}">{{ user_plan }} Plan</span>
+                </div>
+                {% if user_plan == 'Basic' %}
+                <button onclick="openSubscriptionModal()" class="w-full mt-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold py-2 rounded-lg text-xs transition cursor-pointer">Upgrade to Pro</button>
+                {% endif %}
+                <a href="/logout" class="block w-full mt-2 text-center border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold py-2 rounded-lg text-xs transition">Sign out</a>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0 h-full">
+        <header class="bg-white border-b border-borderLight px-6 pt-5 pb-4 z-10 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <h1 class="text-xl font-bold text-textMain tracking-tight">ComplianceNavigator</h1>
+                    <span class="bg-sky-100 text-sky-800 text-xs font-semibold px-2.5 py-1 rounded-full border border-sky-200">IR + RAG Platform</span>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-4 border-l border-gray-200 pl-6">
+                        <div class="text-sm"><span class="font-bold text-lg" id="docCount">{{ total_results }}</span> <span class="text-textMuted font-medium">Docs Indexed</span></div>
+                        
+                        {% if user_plan == 'Pro' %}
+                        <span class="bg-emerald-100 text-emerald-800 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 border border-emerald-200 shadow-sm">
+                            <i class="ph-fill ph-check-circle text-emerald-600"></i> Pro Plan Active
+                        </span>
+                        {% else %}
+                        <button onclick="openSubscriptionModal()" class="bg-amber-400 text-amber-950 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-amber-500 transition shadow-sm cursor-pointer">
+                            <i class="ph-fill ph-crown"></i> Upgrade
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <form action="/dashboard" method="GET" class="flex items-center gap-2 overflow-x-auto pb-1">
+                <div class="relative flex items-center group border border-gray-300 rounded-full px-3 py-1.5 bg-gray-50 focus-within:bg-white focus-within:border-gray-400 transition">
+                    <i class="ph ph-magnifying-glass text-gray-400 mr-2"></i>
+                    <input type="text" id="searchInput" name="q" value="{{ query }}" placeholder="Search..." oninput="liveSearch()" class="bg-transparent border-none outline-none text-sm w-48 focus:w-64 transition-all duration-300 text-gray-700">
+                    <button type="submit" class="bg-black text-white px-3 py-1 rounded-full text-xs font-medium hover:bg-gray-800 transition ml-2 cursor-pointer">Search</button>
+                </div>
+
+                <select name="authority" onchange="this.form.submit()" class="border border-gray-300 rounded-full px-3 py-1.5 text-xs font-medium text-gray-700 bg-white cursor-pointer">
+                    <option value="">Authority: All</option>
+                    <option value="MoEFCC" {% if selected_authority == 'MoEFCC' %}selected{% endif %}>MoEFCC</option>
+                    <option value="CPCB" {% if selected_authority == 'CPCB' %}selected{% endif %}>CPCB</option>
+                    <option value="KSPCB" {% if selected_authority == 'KSPCB' %}selected{% endif %}>KSPCB</option>
+                </select>
+
+                <select name="category" onchange="this.form.submit()" class="border border-gray-300 rounded-full px-3 py-1.5 text-xs font-medium text-gray-700 bg-white cursor-pointer">
+                    <option value="">Waste Category: All</option>
+                    <option value="Plastic" {% if selected_category == 'Plastic' %}selected{% endif %}>Plastic</option>
+                    <option value="Hazardous" {% if selected_category == 'Hazardous' %}selected{% endif %}>Hazardous</option>
+                    <option value="E-Waste" {% if selected_category == 'E-Waste' %}selected{% endif %}>E-Waste</option>
+                    <option value="Battery" {% if selected_category == 'Battery' %}selected{% endif %}>Battery</option>
+                    <option value="Solid" {% if selected_category == 'Solid' %}selected{% endif %}>Solid</option>
+                    <option value="Bio-Medical" {% if selected_category == 'Bio-Medical' %}selected{% endif %}>Bio-Medical</option>
+                </select>
+
+                <select name="doc_type" onchange="this.form.submit()" class="border border-gray-300 rounded-full px-3 py-1.5 text-xs font-medium text-gray-700 bg-white cursor-pointer">
+                    <option value="">Document Type: All</option>
+                    <option value="Rules" {% if selected_doc_type == 'Rules' %}selected{% endif %}>Rules</option>
+                    <option value="Amendment" {% if selected_doc_type == 'Amendment' %}selected{% endif %}>Amendment</option>
+                    <option value="Notification" {% if selected_doc_type == 'Notification' %}selected{% endif %}>Notification</option>
+                    <option value="Circular" {% if selected_doc_type == 'Circular' %}selected{% endif %}>Circular</option>
+                    <option value="Document" {% if selected_doc_type == 'Document' %}selected{% endif %}>Document</option>
+                </select>
+
+                <select name="year" onchange="this.form.submit()" class="border border-gray-300 rounded-full px-3 py-1.5 text-xs font-medium text-gray-700 bg-white cursor-pointer">
+                    <option value="">Year: All</option>
+                    {% for y in ['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2018', '2016'] %}
+                    <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </header>
+
+        <!-- Document Grid -->
+        <div class="flex-1 overflow-y-auto p-6">
+            {% if results %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-fr">
+                {% for doc in results %}
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 border-b-4 border-statusBlue p-5 flex flex-col justify-between hover:-translate-y-1 transition-transform">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-gray-400">{{ doc.get('id', '#REG-100') }}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">Relevance: {{ doc.get('relevance_score', 1.0) }}</span>
+                        </div>
+                        <h3 class="font-bold text-gray-900 text-sm leading-snug line-clamp-2 mb-2 card-text" title="{{ doc.title }}">{{ doc.title }}</h3>
+                        
+                        <div class="text-[11px] text-gray-600 space-y-0.5 mb-3 bg-slate-50 p-2 rounded border border-slate-100">
+                            <div><b>Title:</b> {{ doc.title }}</div>
+                            <div><b>Date:</b> {{ doc.get('publication_date', '2024') }} | <b>Authority:</b> {{ doc.authority }}</div>
+                            <div><b>Category:</b> {{ doc.category }} | <b>Type:</b> {{ doc.doc_type }}</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto">
+                        <div class="timeline-line"><div class="timeline-dot-start"></div><div class="timeline-dot-end"></div></div>
+                        
+                        <div class="flex items-center gap-2 mt-3 pt-1">
+                            <button onclick='openModal({{ doc | tojson | safe }})' class="flex-1 bg-gray-100 text-gray-800 text-[11px] font-semibold py-2 rounded hover:bg-gray-200 transition cursor-pointer">View Details</button>
+                            <a href="{{ doc.pdf_url }}" target="_blank" class="bg-black text-white text-[11px] font-semibold px-3 py-2 rounded hover:bg-gray-800 transition flex items-center gap-1">
+                                <i class="ph-bold ph-download-simple"></i> PDF
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="h-full flex flex-col items-center justify-center text-center opacity-70 pt-20">
+                <i class="ph-duotone ph-files text-6xl text-gray-400 mb-4"></i>
+                <h3 class="text-xl font-bold text-gray-800">No regulations found</h3>
+                <p class="text-gray-500 mt-2 max-w-md">No official government regulations matched your search query or filters.</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- Slide-over Full Document Modal -->
+    <div id="documentModal" class="fixed inset-y-0 right-0 w-full max-w-2xl bg-white shadow-2xl flex flex-col z-50 border-l border-borderLight">
+        <div class="px-6 py-5 border-b border-borderLight bg-white flex flex-col relative">
+            <button onclick="closeModal()" class="absolute top-5 right-6 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-200 transition cursor-pointer"><i class="ph-bold ph-x"></i></button>
+
+            <div class="pr-10">
+                <h3 id="modalTitle" class="text-lg font-bold text-gray-900 leading-snug">Title</h3>
+                
+                <div class="text-xs text-gray-700 bg-slate-100 p-3 rounded-lg border border-slate-200 mt-3 space-y-1">
+                    <div><b>Title:</b> <span id="modalMetaTitle"></span></div>
+                    <div><b>Date:</b> <span id="modalMetaDate"></span> | <b>Authority:</b> <span id="modalMetaAuthority"></span></div>
+                    <div><b>Category:</b> <span id="modalMetaCategory"></span> | <b>Document Type:</b> <span id="modalMetaDocType"></span></div>
+                </div>
+
+                <a id="modalPdfBtn" href="#" target="_blank" class="mt-3 bg-black text-white text-xs font-semibold py-2 rounded-lg hover:bg-gray-800 transition flex items-center justify-center gap-2 shadow-sm">
+                    <i class="ph-bold ph-download-simple text-sm"></i> Download Official PDF
+                </a>
+            </div>
+        </div>
+        
+        <div class="p-6 overflow-y-auto flex-1 bg-slate-50 flex flex-col gap-5">
+            <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl shadow-sm">
+                <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+                    <i class="ph-fill ph-sparkle text-amber-600 text-sm"></i> AI Contextual Summary
+                </h4>
+                <div id="modalSummary" class="text-xs text-amber-950 leading-relaxed"></div>
+            </div>
+            
+            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex-1 flex flex-col">
+                <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Full Extracted Document Content</h4>
+                <div id="modalContent" class="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap font-sans max-h-96 overflow-y-auto p-4 bg-slate-50 border border-gray-200 rounded-lg"></div>
+            </div>
+        </div>
+
+        <div class="p-4 bg-white border-t border-borderLight">
+             <button id="modalAiBtn" onclick="openDocAiChat()" class="w-full bg-sky-500 text-white text-xs font-semibold py-3 rounded-xl hover:bg-sky-600 transition shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                <i class="ph-fill ph-chat-centered-text text-base"></i> Ask Questions About This Specific Regulation
+            </button>
+        </div>
+    </div>
+
+    <!-- Document-Specific AI Assistant Drawer -->
+    <div id="docAiDrawer">
+        <div class="p-5 border-b border-borderLight bg-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center"><i class="ph-fill ph-robot text-lg"></i></div>
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900">Document AI Assistant</h3>
+                    <p class="text-[10px] text-gray-500 truncate w-48" id="docAiSubtitle">Scoped to specific regulation</p>
+                </div>
+            </div>
+            <button onclick="closeDocAiChat()" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-200 transition cursor-pointer"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div id="docChatMessages" class="flex-1 p-4 overflow-y-auto bg-slate-50 flex flex-col gap-3">
+            <div class="bg-sky-50 border border-sky-200 p-3 rounded-xl text-xs text-sky-950">
+                👋 Ask any question about this specific document...
+            </div>
+        </div>
+        <div class="p-4 bg-white border-t border-borderLight flex items-center gap-2">
+            <input type="text" id="docChatInput" placeholder="Ask about this document..." onkeypress="if(event.key === 'Enter') sendDocChatMessage()" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-xs outline-none focus:border-sky-500">
+            <button onclick="sendDocChatMessage()" class="bg-sky-500 hover:bg-sky-600 text-white px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"><i class="ph-bold ph-paper-plane-right"></i></button>
+        </div>
+    </div>
+
+    <!-- Global AI Chat Drawer -->
+    <div id="aiChatDrawer" class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl flex flex-col z-[60] border-l border-borderLight translate-x-full transition-transform duration-300 ease-in-out">
+        <div class="p-5 border-b border-borderLight bg-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-yellow-100 text-yellow-600 flex items-center justify-center"><i class="ph-fill ph-robot text-lg"></i></div>
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900">Compliance Assistant</h3>
+                    <p class="text-[10px] text-gray-500">AI regulatory document assistant</p>
+                </div>
+            </div>
+            <button onclick="closeGlobalAIChat()" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-200 transition cursor-pointer"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div id="aiChatMessages" class="flex-1 p-4 overflow-y-auto bg-slate-50 flex flex-col gap-3">
+            <div class="bg-white border border-gray-200 p-4 rounded-xl text-xs text-gray-800 shadow-sm">
+                <p class="font-bold mb-2">👋 Hi! I'm the Compliance Assistant.</p>
+                <p class="text-gray-500 mb-4">Ask me about industrial waste regulations, authorities, or waste categories.</p>
+                <p class="font-semibold text-gray-600 mb-2">Try:</p>
+                <div class="flex flex-col gap-2">
+                    <button onclick="fillAndSendGlobalChat('what is plastic waste?')" class="text-left bg-gray-50 hover:bg-gray-100 border border-gray-200 p-3 rounded-xl transition font-medium">what is plastic waste?</button>
+                    <button onclick="fillAndSendGlobalChat('What are the rules for storing hazardous waste across all waste categories?')" class="text-left bg-gray-50 hover:bg-gray-100 border border-gray-200 p-3 rounded-xl transition font-medium">What are the rules for storing hazardous waste across all waste categories?</button>
+                    <button onclick="fillAndSendGlobalChat('How should industrial waste be disposed of?')" class="text-left bg-gray-50 hover:bg-gray-100 border border-gray-200 p-3 rounded-xl transition font-medium">How should industrial waste be disposed of?</button>
+                    <button onclick="fillAndSendGlobalChat('What documents are required for hazardous waste compliance?')" class="text-left bg-gray-50 hover:bg-gray-100 border border-gray-200 p-3 rounded-xl transition font-medium">What documents are required for hazardous waste compliance?</button>
+                    <button onclick="fillAndSendGlobalChat('What are the penalties for violating waste management regulations?')" class="text-left bg-gray-50 hover:bg-gray-100 border border-gray-200 p-3 rounded-xl transition font-medium">What are the penalties for violating waste management regulations?</button>
+                </div>
+            </div>
+        </div>
+        <div class="p-4 bg-white border-t border-borderLight flex items-center gap-2">
+            <input type="text" id="aiChatInput" placeholder="Ask about regulations..." onkeypress="if(event.key === 'Enter') sendGlobalAIChatMessage()" class="flex-1 border border-gray-300 rounded-lg px-3 py-3 text-xs outline-none focus:border-yellow-500">
+            <button onclick="sendGlobalAIChatMessage()" class="bg-yellow-400 hover:bg-yellow-500 text-yellow-950 px-4 py-3 rounded-lg text-sm font-semibold transition cursor-pointer"><i class="ph-bold ph-paper-plane-right"></i></button>
+        </div>
+    </div>
+
+    <!-- AI Subscription Paywall Modal -->
+    <div id="subscriptionModal" class="fixed inset-0 bg-gray-900/40 z-[100] hidden items-center justify-center backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-8 relative transform scale-95 transition-transform duration-200 ease-out">
+            <button onclick="closeSubscriptionModal()" class="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-200 transition cursor-pointer"><i class="ph-bold ph-x"></i></button>
+            <div class="text-center mb-8 mt-2">
+                <span class="inline-block border border-yellow-400 text-yellow-600 text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 bg-yellow-50/50">Subscription Plans</span>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2 tracking-tight">Unlock AI Intelligence</h2>
+                <p class="text-gray-500 text-sm">Compare plans and upgrade to Pro to unlock advanced AI document summarization and Q&A.</p>
+            </div>
+            <div class="flex gap-6">
+                <div class="flex-1 border border-gray-200 rounded-xl p-6 flex flex-col relative bg-gray-50/50">
+                    <h3 class="text-lg font-bold text-gray-700 mb-1">Basic Plan</h3>
+                    <p class="text-xs text-gray-500 mb-6 font-medium">Standard search features for casual use.</p>
+                    <div class="text-3xl font-extrabold text-gray-700 mb-4">$0 <span class="text-xs font-normal text-gray-400">/ free</span></div>
+                    <ul class="text-xs text-gray-600 space-y-2 mb-8">
+                        <li class="flex items-center gap-2"><i class="ph-bold ph-check text-green-600"></i> Limited monthly searches</li>
+                        <li class="flex items-center gap-2"><i class="ph-bold ph-check text-green-600"></i> Standard metadata filters</li>
+                        <li class="flex items-center gap-2 text-gray-400"><i class="ph-bold ph-x text-red-400"></i> AI Assistant RAG Q&A</li>
+                    </ul>
+                    <button onclick="closeSubscriptionModal()" class="mt-auto w-full py-2.5 border border-gray-200 rounded-lg text-xs font-bold text-gray-500 bg-white hover:bg-gray-50 transition cursor-pointer">Current Plan</button>
+                </div>
+                <div class="flex-1 border-2 border-amber-400 rounded-xl p-6 flex flex-col relative shadow-lg bg-white">
+                    <span class="absolute top-4 right-4 bg-amber-400 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded uppercase">Popular</span>
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">Pro + AI Plan</h3>
+                    <p class="text-xs text-gray-500 mb-6 font-medium">Unlimited deep intelligence & legal assistant.</p>
+                    <div class="text-3xl font-extrabold text-gray-900 mb-4">$100 <span class="text-xs font-normal text-gray-500">/ lifetime</span></div>
+                    <ul class="text-xs text-gray-700 space-y-2 mb-8">
+                        <li class="flex items-center gap-2"><i class="ph-bold ph-check text-green-600"></i> <b>Unlimited</b> document searches</li>
+                        <li class="flex items-center gap-2"><i class="ph-bold ph-check text-green-600"></i> Advanced Boolean & Year filters</li>
+                        <li class="flex items-center gap-2"><i class="ph-bold ph-check text-green-600"></i> <b>Full AI RAG Assistant</b> access</li>
+                    </ul>
+                    <button onclick="window.location.href='/checkout'" class="mt-auto w-full py-2.5 bg-amber-400 hover:bg-amber-500 text-amber-950 rounded-lg text-xs font-bold transition shadow-sm text-center cursor-pointer">Proceed to Pay ($100)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userPlan = "{{ user_plan }}";
+        let currentModalDocId = null;
+
+        function toggleNotifications() {
+            document.getElementById('notificationPanel').classList.toggle('open');
+            document.getElementById('profileMenu').classList.remove('open');
+        }
+
+        function toggleProfileMenu() {
+            document.getElementById('profileMenu').classList.toggle('open');
+            document.getElementById('notificationPanel').classList.remove('open');
+        }
+
+        function openSubscriptionModal() {
+            const modal = document.getElementById('subscriptionModal');
+            const modalInner = modal.querySelector('div');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { modalInner.classList.remove('scale-95'); modalInner.classList.add('scale-100'); }, 10);
+        }
+
+        function closeSubscriptionModal() {
+            const modal = document.getElementById('subscriptionModal');
+            const modalInner = modal.querySelector('div');
+            modalInner.classList.remove('scale-100');
+            modalInner.classList.add('scale-95');
+            setTimeout(() => { modal.classList.remove('flex'); modal.classList.add('hidden'); }, 200);
+        }
+
+        function openGlobalAIChat() {
+            if (userPlan !== 'Pro') {
+                openSubscriptionModal();
+                return;
+            }
+            const drawer = document.getElementById('aiChatDrawer');
+            drawer.classList.remove('translate-x-full');
+            drawer.classList.add('open');
+        }
+
+        function closeGlobalAIChat() {
+            const drawer = document.getElementById('aiChatDrawer');
+            drawer.classList.add('translate-x-full');
+            drawer.classList.remove('open');
+        }
+
+        function openDocAiChat() {
+            if (userPlan !== 'Pro') {
+                openSubscriptionModal();
+                return;
+            }
+            const drawer = document.getElementById('docAiDrawer');
+            drawer.classList.remove('translate-x-full');
+            drawer.classList.add('open');
+        }
+
+        function closeDocAiChat() {
+            const drawer = document.getElementById('docAiDrawer');
+            drawer.classList.add('translate-x-full');
+            drawer.classList.remove('open');
+        }
+
+        function fillAndSendGlobalChat(text) {
+            document.getElementById('aiChatInput').value = text;
+            sendGlobalAIChatMessage();
+        }
+
+        function fillAndSendDocChat(text) {
+            document.getElementById('docChatInput').value = text;
+            sendDocChatMessage();
+        }
+
+        function sendGlobalAIChatMessage() {
+            const input = document.getElementById('aiChatInput');
+            const query = input.value.trim();
+            if (!query) return;
+
+            const chatMessages = document.getElementById('aiChatMessages');
+            chatMessages.innerHTML += `<div class="bg-gray-100 border border-gray-200 p-2.5 rounded-xl text-xs text-gray-950 self-end max-w-[80%]"><b>You:</b> ${query}</div>`;
+            input.value = '';
+
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: query })
+            })
+            .then(res => res.json())
+            .then(data => {
+                chatMessages.innerHTML += `<div class="bg-white border border-gray-200 p-3 rounded-xl text-xs text-gray-800 shadow-sm max-w-[85%] leading-relaxed"><b>AI Assistant:</b><br>${data.answer}</div>`;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            })
+            .catch(() => {
+                chatMessages.innerHTML += `<div class="bg-red-50 text-red-700 p-2 rounded-xl text-xs">Error communicating with AI.</div>`;
+            });
+        }
+
+        function sendDocChatMessage() {
+            if (userPlan !== 'Pro') {
+                openSubscriptionModal();
+                return;
+            }
+            const input = document.getElementById('docChatInput');
+            const query = input.value.trim();
+            if (!query || !currentModalDocId) return;
+
+            const chatMessages = document.getElementById('docChatMessages');
+            chatMessages.innerHTML += `<div class="bg-sky-100 p-2.5 rounded-lg text-xs text-blue-950 self-end max-w-[85%]"><b>You:</b> ${query}</div>`;
+            input.value = '';
+
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: query, doc_id: currentModalDocId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                chatMessages.innerHTML += `<div class="bg-white p-3 rounded-lg border border-sky-100 text-xs text-gray-900 shadow-sm leading-relaxed"><b>AI:</b><br>${data.answer}</div>`;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            })
+            .catch(() => {
+                chatMessages.innerHTML += `<div class="text-red-600 text-xs">Error communicating with document AI.</div>`;
+            });
+        }
+
+        function liveSearch() {
+            const query = document.getElementById('searchInput').value;
+            const urlParams = new URLSearchParams(window.location.search);
+            if (query) {
+                urlParams.set('q', query);
+            } else {
+                urlParams.delete('q');
+            }
+            window.history.replaceState({}, '', `${window.location.pathname}?${urlParams.toString()}`);
+        }
+
+        function highlightSearchTerms(text, query) {
+            if (!text || !query) return text;
+            const terms = query.replace(/\b(AND|OR|NOT)\b/gi, '').trim().split(/\s+/).filter(t => t.length > 0);
+            if (!terms.length) return text;
+            let highlighted = text;
+            terms.forEach(term => {
+                const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                highlighted = highlighted.replace(regex, '<mark class="highlight">$1</mark>');
+            });
+            return highlighted;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            closeDocAiChat();
+            closeGlobalAIChat();
+
+            const query = document.getElementById('searchInput').value;
+            if (query) {
+                document.querySelectorAll('.card-text').forEach(el => {
+                    el.innerHTML = highlightSearchTerms(el.innerHTML, query);
+                });
+            }
+
+            fetch('/api/regulations/latest')
+                .then(res => res.json())
+                .then(data => {
+                    const feed = document.getElementById('notificationFeed');
+                    feed.innerHTML = '';
+                    if (!data || data.length === 0) {
+                        feed.innerHTML = '<div class="text-xs text-gray-500">No recent updates found.</div>';
+                        return;
+                    }
+                    data.forEach(item => {
+                        feed.innerHTML += `
+                            <a href="${item.pdf_url}" target="_blank" class="block text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 p-2 rounded border border-gray-100 transition">
+                                <span class="font-bold text-gray-900">${item.authority}</span> (${item.publication_date}): ${item.title}
+                            </a>`;
+                    });
+                })
+                .catch(() => {
+                    document.getElementById('notificationFeed').innerHTML = '<div class="text-xs text-red-500">Unable to load updates.</div>';
+                });
+        });
+
+        function openModal(doc) {
+            // Using pdf_url as the definitive unique ID for lookup in backend
+            currentModalDocId = doc.pdf_url;
+            const currentQuery = document.getElementById('searchInput').value || "";
+
+            document.getElementById('modalTitle').textContent = doc.title;
+            document.getElementById('modalMetaTitle').textContent = doc.title;
+            document.getElementById('modalMetaDate').textContent = doc.publication_date || 'N/A';
+            document.getElementById('modalMetaAuthority').textContent = doc.authority || 'N/A';
+            document.getElementById('modalMetaCategory').textContent = doc.category || 'General';
+            document.getElementById('modalMetaDocType').textContent = doc.doc_type || 'Document';
+            
+            document.getElementById('modalPdfBtn').href = doc.pdf_url || '#';
+            document.getElementById('docAiSubtitle').textContent = doc.title;
+
+            document.getElementById('docChatMessages').innerHTML = `
+                <div class="bg-white border border-gray-200 p-4 rounded-xl text-xs text-gray-800 shadow-sm">
+                    <p class="font-bold mb-2">👋 Hi! I'm the Document Assistant.</p>
+                    <p class="text-gray-500 mb-3">Ask me specific questions about this regulation. Try asking:</p>
+                    <div class="flex flex-col gap-2">
+                        <button onclick="fillAndSendDocChat('tell about the rules')" class="text-left bg-gray-50 hover:bg-sky-50 border border-gray-200 hover:border-sky-300 p-2 rounded-lg transition text-sky-800 font-medium">tell about the rules</button>
+                        <button onclick="fillAndSendDocChat('what is the authority and category of this document?')" class="text-left bg-gray-50 hover:bg-sky-50 border border-gray-200 hover:border-sky-300 p-2 rounded-lg transition text-sky-800 font-medium">what is the authority and category of this document?</button>
+                    </div>
+                </div>`;
+
+            const fullContent = doc.content || doc.summary || "Full text content not available.";
+            document.getElementById('modalContent').innerHTML = highlightSearchTerms(fullContent, currentQuery);
+
+            let summaryText = doc.summary || "No general summary available for this document.";
+            document.getElementById('modalSummary').innerHTML = highlightSearchTerms(summaryText, currentQuery);
+            document.getElementById('documentModal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('documentModal').classList.remove('open');
+            closeDocAiChat();
+            currentModalDocId = null;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ComplianceNavigator - User Guide</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <a href="/dashboard" class="navbar-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c5a059" stroke-width="2">
+                <path d="M12 3v18M6 7.5h12M6 7.5l-3 7h6l-3-7zm12 0l-3 7h6l-3-7zM3 21h18"/>
+            </svg>
+            ComplianceNavigator
+        </a>
+    </div>
+
+    <div class="container">
+        <h1 style="color: var(--primary-color);">How to Use ComplianceNavigator</h1>
+        <p style="color: var(--text-muted); font-size: 1.1rem;">Follow these 3 quick steps to locate, summarize, and download official waste regulations in under a minute.</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 30px;">
+            <div class="search-card">
+                <h3 style="color: var(--accent-gold);">1. Automatic Data Updates</h3>
+                <p>Every time you open the app, our automated background engine checks government portals (MoEFCC, CPCB, KSPCB) for new notifications and updates MongoDB directly.</p>
+            </div>
+
+            <div class="search-card">
+                <h3 style="color: var(--accent-gold);">2. Keyword Search & Filters</h3>
+                <p>Type any regulation keyword (e.g., <em>"battery"</em>, <em>"plastic"</em>, <em>"EPR"</em>) and apply specific authority or category filters to sort documents by BM25 relevance score[cite: 1].</p>
+            </div>
+
+            <div class="search-card">
+                <h3 style="color: var(--accent-gold);">3. Must-Know Rules & PDFs</h3>
+                <p>Review the mandatory top summary banner for non-skippable regulations, view extracted metadata, and download official PDF documents directly[cite: 1].</p>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="/dashboard" class="btn-search" style="text-decoration: none; padding: 15px 40px; font-size: 1.1rem;">Launch App Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ComplianceNavigator - Loading</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Clean light background matching the new logo's aesthetic */
+        body { 
+            background-color: #ffffff; 
+            background-image: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);
+            overflow: hidden; 
+        }
+        
+        .fade-in-up { animation: fadeInUp 1s ease-out forwards; }
+        .pulse-ring { animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+            70% { transform: scale(1); box-shadow: 0 0 0 20px rgba(212, 175, 55, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+    </style>
+    
+    <script>
+        // Redirect to dashboard after 3.5 seconds
+        setTimeout(() => { window.location.href = "/dashboard"; }, 3500);
+    </script>
+</head>
+<body class="flex items-center justify-center h-screen m-0 font-sans">
+    <div class="flex flex-col items-center text-center fade-in-up">
+        
+        <!-- Logo Image Container with subtle gold pulse -->
+        <div class="w-72 h-72 mb-6 rounded-full pulse-ring flex items-center justify-center bg-white">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Compliance Navigator Logo" class="w-full h-full object-contain mix-blend-multiply">
+        </div>
+
+        <!-- Title matching the navy blue from the logo -->
+        <h1 class="text-4xl font-extrabold tracking-tight mb-2 text-slate-900">
+            ComplianceNavigator
+        </h1>
+        
+        <!-- Subtitle matching the gold/bronze from the logo -->
+        <p class="text-yellow-600 font-semibold tracking-widest text-xs mb-10 uppercase">
+            Regulatory Retrieval & RAG System
+        </p>
+
+        <!-- Loading Indicator -->
+        <div class="flex items-center gap-3 text-slate-500 text-sm font-medium">
+            <svg class="animate-spin h-5 w-5 text-slate-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Syncing Regulatory Frameworks...
+        </div>
+        
+    </div>
+</body>
+</html>
